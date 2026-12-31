@@ -1,0 +1,34 @@
+services:
+  inventory-reservation-api:
+    build:
+      context: ../
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://db:5432/${POSTGRES_DB}"
+      SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Username for PostgreSQL is required}"
+      SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD:?Password for PostgreSQL is required}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+
+  db:
+    image: postgres:15.20
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:?Username for PostgreSQL is required}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Password for PostgreSQL is required}"
+      POSTGRES_DB: "${POSTGRES_DB:?Database name for PostgreSQL is required}"
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB} -h db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db_data:
